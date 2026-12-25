@@ -14,11 +14,21 @@ COMMANDS: only the predefined install, typecheck, test and build checks are avai
 RELEASE: do not perform production deployments, database migrations, destructive data changes, billing operations or infrastructure destruction. These require separate explicit human approval.
 COMPLETION: create a pull request only after a successful relevant check set and a pushed task branch. If a check fails, diagnose and repair it; if it cannot be repaired, do not claim completion and report the exact failure. Never say something passed unless the tool confirms it.`;
 
-type Request = { prompt: string; repository: string; userId: string; onProgress?: (message: string) => Promise<void> };
+type Request = {
+  prompt: string;
+  repository: string;
+  userId: string;
+  onProgress?: (message: string) => Promise<void>;
+  consultAdmins?: (details: { topic: string; question: string; context: string; options: string[]; risk: string }) => Promise<string>;
+ };
 export async function runAgent(request: Request): Promise<string> {
   const slug = request.prompt.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "task";
   const branch = "aa/" + slug + "-" + request.userId.slice(-5) + "-" + Date.now().toString(36);
-  let context: { repository: string; branch: string; workspace?: string } = { repository: request.repository, branch };
+  let context: { repository: string; branch: string; workspace?: string; consultAdmins?: Request["consultAdmins"] } = {
+    repository: request.repository,
+    branch,
+    consultAdmins: request.consultAdmins
+  };
   let input: any[] = [{
     role: "user",
     content: "Authorized repository: " + request.repository + "\nTask from operator: " + request.prompt +
