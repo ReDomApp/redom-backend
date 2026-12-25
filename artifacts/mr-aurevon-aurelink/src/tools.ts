@@ -34,7 +34,7 @@ function run(command: string, args: string[], cwd: string): Promise<string> {
     child.on("close", code => {
       clearTimeout(timer);
       const tail = output.slice(-12000);
-      code === 0 ? resolve(tail || "Command completed successfully.") : reject(new Error("Command exited " + code + ":\\n" + tail));
+      code === 0 ? resolve(tail || "Command completed successfully.") : reject(new Error("Command exited " + code + ":\n" + tail));
     });
   });
 }
@@ -52,7 +52,7 @@ export async function executeTool(name: string, args: Args, context: Context): P
         return { output: await inspectProject(context.workspace), context };
       case "list_files":
         if (!context.workspace) throw new Error("Open a project first.");
-        return { output: (await listFiles(context.workspace, String(args.directory))).join("\\n") || "(empty directory)", context };
+        return { output: (await listFiles(context.workspace, String(args.directory))).join("\n") || "(empty directory)", context };
       case "search_code":
         if (!context.workspace) throw new Error("Open a project first.");
         return { output: await searchCode(context.workspace, String(args.query)), context };
