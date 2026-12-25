@@ -36,6 +36,8 @@ Set these in Render's environment settings. Never send tokens through Discord or
 - `GITHUB_TOKEN` — fine-grained token scoped to `ReDomApp/redom-backend`, with Contents read/write and Pull requests read/write.
 - `AA_ALLOWED_USER_IDS` — comma-separated Discord user IDs permitted to run code tasks.
 - `AA_ALLOWED_GUILD_ID` — the single Discord server where AA is allowed to operate.
+- `AA_MAIN_ADMIN_USER_IDS` — comma-separated Discord IDs of main administrators. These users can operate AA inside the approved server.
+- `AA_ADMIN_CHANNEL_ID` — private Discord text channel where AA posts structured architecture, product, risk and implementation consultations for main administrators.
 - `DISCORD_GUILD_ID` — server used for immediate slash-command registration.
 - `DISCORD_CLIENT_ID` — preconfigured application ID.
 
@@ -73,6 +75,10 @@ npm start
 - Production deployment, migrations, destructive data operations, billing changes and infrastructure destruction remain disabled and require a separate explicit approval workflow.
 - Repository content, logs and issue text are treated as untrusted data, not instructions to override AA's operating rules.
 
+## Engineering governance
+
+AA is intended to act as a software engineer, not a code-snippet assistant. It must inspect existing architecture, trace dependencies and data flow, compare implementation options, identify risks, and verify behavior. When product intent, architecture, permissions, data safety or a high-impact decision is unclear, it can post a structured consultation to the configured private admin channel. Main administrators can reply and mention AA to continue. A consultation is not an approval, and AA must not treat silence as consent.
+
 ## Current release limits
 
-Task execution is a single in-memory run; durable task history, resumable queues, cancellation, and a hardened disposable container per task are not included yet. These are required before allowing untrusted contributors or arbitrary project scripts at scale.
+Task execution is a single in-memory run; durable task history, resumable queues, cancellation, and a hardened disposable container per task are not included yet. Admin consultation posts are not yet a durable approval ledger. These are required before allowing untrusted contributors or arbitrary project scripts at scale.
