@@ -18,21 +18,28 @@ const commands = [
 ].map(command => command.toJSON());
 
 function authorized(userId: string, guildId: string | null): boolean {
-  if (config.allowedUserIds.size > 0 && !config.allowedUserIds.has(userId)) return false;
-  if (config.AA_ALLOWED_GUILD_ID && guildId !== config.AA_ALLOWED_GUILD_ID) return false;
-  return true;
+  // Fail closed: an empty allowlist must never expose a write-capable developer bot.
+  return config.allowedUserIds.has(userId)
+    && Boolean(config.AA_ALLOWED_GUILD_ID)
+    && guildId === config.AA_ALLOWED_GUILD_ID;
 }
 
-async function executeTask(prompt: string, userId: string, reply: (text: string) => Promise<unknown>): Promise<void> {
+async function executeTask(
+  prompt: string,
+  userId: string,
+  reply: (text: string) => Promise<unknown>
+): Promise<void> {
   try {
     const result = await runAgent({
-      prompt, repository: config.GITHUB_DEFAULT_REPOSITORY, userId,
-      onProgress: async status => { await reply("⏳ " + status); }
+      prompt,
+      repository: config.GITHUB_DEFAULT_REPOSITORY,
+      userId,
+      onProgress: async status => { await reply("AA: " + status); }
     });
     await reply(result.slice(0, 1900));
   } catch (error) {
     log.error("agent_task_failed", { error: error instanceof Error ? error.message : String(error) });
-    await reply("AA encountered an error: " + (error instanceof Error ? error.message : "Unknown error"));
+    await reply("AA encountered an error. Check the service logs for the diagnostic details.");
   }
 }
 
@@ -55,14 +62,14 @@ client.on(Events.InteractionCreate, async interaction => {
   }
   if (command.commandName === "status") {
     await command.reply({
-      content: "AA is online. Model: " + config.OPENAI_MODEL + ". Default repository: " + config.GITHUB_DEFAULT_REPOSITORY + ". Autonomous workspace engine: enabled.",
+      content: "AA is online. Model: " + config.OPENAI_MODEL + ". Default repository: " + config.GITHUB_DEFAULT_REPOSITORY + ".",
       ephemeral: true
     });
     return;
   }
   if (command.commandName === "help") {
     await command.reply({
-      content: "**Mr. Aurevon Aurelink — AA**\n/code task:<description> — implement a feature\n/fix issue:<description> — investigate and fix a bug\n/status — bot status\n\nYou can also mention AA with a development task. AA creates a task branch, edits real files, runs checks and can push the branch. Production deployments and database migrations require separate approval.",
+      content: "**Mr. Aurevon Aurelink — AA**\n/code task:<description> — implement a feature\n/fix issue:<description> — investigate and fix a bug\n/status — bot status\n\nMention AA with a development task. AA inspects the repository, edits files, runs checks and prepares a review branch.",
       ephemeral: true
     });
     return;
@@ -79,10 +86,10 @@ client.on(Events.MessageCreate, async (message: Message) => {
     await message.reply("You are not authorized to operate AA.");
     return;
   }
-  const task = message.content.replace(/<@!?\d+>/g, "").trim();
+  const task = message.content.replace(/<@!?\\d+>/g, "").trim();
   if (!task) { await message.reply("Tell me what to build or fix."); return; }
   await message.reply("AA accepted the task and is inspecting the project.");
-  await executeTask(task, message.author.id, async text => message.channel.send(text));
+  await executeTask(task, message.author.id, async text => message.reply(text));
 });
 
 export async function startDiscord(): Promise<void> {
