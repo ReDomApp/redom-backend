@@ -24,6 +24,7 @@ export const agentTools = [
   { type: "function" as const, name: "run_check", description: "Run predefined pnpm project checks: install, typecheck, test or build. No arbitrary shell command is exposed.", strict: true, parameters: { type: "object", properties: { check: { type: "string", enum: ["install", "typecheck", "test", "build"] } }, required: ["check"], additionalProperties: false } },
   { type: "function" as const, name: "git_status", description: "Show current Git status and modified files.", strict: true, parameters: { type: "object", properties: {}, required: [], additionalProperties: false } },
   { type: "function" as const, name: "git_diff", description: "Show a summary of staged and unstaged code changes before committing.", strict: true, parameters: { type: "object", properties: {}, required: [], additionalProperties: false } },
+  { type: "function" as const, name: "git_history", description: "Inspect recent commit history for the repository or a specific relative file path to understand prior implementation decisions and regressions.", strict: true, parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"], additionalProperties: false } },
   { type: "function" as const, name: "commit_and_push", description: "Commit changes and push this aa/* task branch. Secret-looking files are rejected.", strict: true, parameters: { type: "object", properties: { message: { type: "string" } }, required: ["message"], additionalProperties: false } },
   { type: "function" as const, name: "create_pull_request", description: "Create or find a GitHub pull request from the already-pushed AA task branch to main. Use only after checks and commit_and_push.", strict: true, parameters: { type: "object", properties: { title: { type: "string" }, body: { type: "string" } }, required: ["title", "body"], additionalProperties: false } },
   { type: "function" as const, name: "consult_main_admins", description: "Start an engineering discussion with the configured main administrators when architecture, product intent, risk, permissions, or an irreversible decision is unclear. This posts a structured proposal to the private admin channel; do not claim approval until an administrator responds.", strict: true, parameters: { type: "object", properties: { topic: { type: "string" }, question: { type: "string" }, context: { type: "string" }, options: { type: "array", items: { type: "string" } }, risk: { type: "string", enum: ["low", "medium", "high", "critical"] } }, required: ["topic", "question", "context", "options", "risk"], additionalProperties: false } }
@@ -101,6 +102,20 @@ export async function executeTool(name: string, args: Args, context: Context): P
       case "git_diff":
         if (!context.workspace) throw new Error("Open a project first.");
         return { output: await gitDiff(context.workspace), context };
+      case "git_history": {
+        if (!context.workspace) throw new Error("Open a project first.");
+        const relative = String(args.path || "").trim();
+        const historyArgs = ["log", "-12", "--date=short", "--pretty=format:%h %ad %an %s"];
+        if (relative && relative !== ".") historyArgs.push("--", relative);
+        return { output: await new Promise<string>((resolve, reject) => {
+          const child = spawn("git", historyArgs, { cwd: context.workspace, stdio: ["ignore", "pipe", "pipe"] });
+          let output = "";
+          child.stdout.on("data", chunk => output += chunk.toString());
+          child.stderr.on("data", chunk => output += chunk.toString());
+          child.on("error", reject);
+          child.on("close", code => code === 0 ? resolve(output || "No history found.") : reject(new Error(output.slice(-3000))));
+        }), context };
+      }
       case "commit_and_push":
         if (!context.workspace) throw new Error("Open a project first.");
         return { output: "Pushed commit " + await commitAndPush(context.workspace, context.branch, String(args.message)) + " to " + context.branch + ".", context };
