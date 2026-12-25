@@ -155,8 +155,8 @@ export async function searchCode(workspace: string, query: string): Promise<stri
         if (data.includes("\0")) continue;
         const lines = data.split(/\r?\n/);
         for (let i = 0; i < lines.length && matches.length < 80; i++) {
-          if (lines[i].toLowerCase().includes(needle)) {
-            matches.push(path.relative(workspace, full) + ":" + (i + 1) + ": " + lines[i].trim().slice(0, 240));
+          if ((lines[i] ?? "").toLowerCase().includes(needle)) {
+            matches.push(path.relative(workspace, full) + ":" + (i + 1) + ": " + (lines[i] ?? "").trim().slice(0, 240));
           }
         }
       } catch { /* unreadable or non-text files are skipped */ }
