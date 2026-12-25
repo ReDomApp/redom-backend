@@ -56,7 +56,7 @@ export async function ensureWorkspace(repository: string, branch: string): Promi
 }
 
 export function safePath(workspace: string, relative: string): string {
-  if (!relative || path.isAbsolute(relative) || relative.includes("\\\\") || relative.includes("\\0")) {
+  if (!relative || path.isAbsolute(relative) || relative.includes("\\") || relative.includes("\0")) {
     throw new Error("A safe relative file path is required.");
   }
   const segments = relative.split("/").filter(Boolean);
