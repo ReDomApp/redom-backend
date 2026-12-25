@@ -48,6 +48,21 @@ export function safePath(workspace: string, relative: string): string {
   return target;
 }
 
+async function rejectSymlinkPath(workspace: string, target: string): Promise<void> {
+  const relative = path.relative(workspace, target);
+  let current = workspace;
+  for (const segment of relative.split(path.sep).filter(Boolean)) {
+    current = path.join(current, segment);
+    try {
+      const stat = await fs.lstat(current);
+      if (stat.isSymbolicLink()) throw new Error("Symbolic-link paths are blocked.");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      throw error;
+    }
+  }
+}
+
 export async function listFiles(workspace: string, relative = "."): Promise<string[]> {
   const target = relative === "." ? workspace : safePath(workspace, relative);
   await rejectSymlinkPath(workspace, target);
