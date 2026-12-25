@@ -4,10 +4,12 @@ on:
   pull_request:
     paths:
       - "artifacts/mr-aurevon-aurelink/**"
+      - ".github/workflows/mr-aurevon-aurelink.yml"
   push:
     branches: [main]
     paths:
       - "artifacts/mr-aurevon-aurelink/**"
+      - ".github/workflows/mr-aurevon-aurelink.yml"
 
 jobs:
   verify:
@@ -20,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: artifacts/mr-aurevon-aurelink/package-lock.json
       - run: npm install
       - run: npm run typecheck
       - run: npm run build
