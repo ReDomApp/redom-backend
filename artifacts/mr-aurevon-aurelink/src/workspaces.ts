@@ -145,7 +145,7 @@ export async function inspectProject(workspace: string): Promise<string> {
         } catch { manifests.push(relative + " :: invalid JSON"); }
       }
       if ((entry.name === "AGENTS.md" || (depth === 0 && entry.name === "README.md")) && guidance.length < 8) {
-        try { guidance.push("### " + relative + "\\n" + (await fs.readFile(full, "utf8")).slice(0, 5000)); } catch { /* unreadable guide */ }
+        try { guidance.push("### " + relative + "\n" + (await fs.readFile(full, "utf8")).slice(0, 5000)); } catch { /* unreadable guide */ }
       }
     }
   }
@@ -157,7 +157,7 @@ export async function inspectProject(workspace: string): Promise<string> {
     "PACKAGE MANIFESTS AND SCRIPTS (bounded recursive scan):", ...manifests,
     "DETECTED ROOT MARKERS:", markers.join(", ") || "none",
     "ENGINEERING GUIDANCE:", ...guidance
-  ].join("\\n");
+  ].join("\n");
 }
 
 export async function searchCode(workspace: string, query: string): Promise<string> {
