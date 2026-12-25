@@ -50,6 +50,7 @@ export function safePath(workspace: string, relative: string): string {
 
 export async function listFiles(workspace: string, relative = "."): Promise<string[]> {
   const target = relative === "." ? workspace : safePath(workspace, relative);
+  await rejectSymlinkPath(workspace, target);
   const entries = await fs.readdir(target, { withFileTypes: true });
   return entries.filter(e => ![".git", "node_modules", ".env", "dist"].includes(e.name))
     .map(e => (e.isDirectory() ? "dir " : "file ") + path.posix.join(relative, e.name)).slice(0, 250);
@@ -57,6 +58,7 @@ export async function listFiles(workspace: string, relative = "."): Promise<stri
 export async function readFile(workspace: string, relative: string): Promise<string> {
   if (path.basename(relative) === ".env" || relative.includes("/.env")) throw new Error("Secret environment files cannot be read.");
   const target = safePath(workspace, relative);
+  await rejectSymlinkPath(workspace, target);
   const stat = await fs.stat(target);
   if (!stat.isFile() || stat.size > 200000) throw new Error("Only regular files up to 200 KB can be read.");
   return fs.readFile(target, "utf8");
@@ -65,12 +67,15 @@ export async function writeFile(workspace: string, relative: string, content: st
   if (content.length > 200000) throw new Error("File exceeds the 200 KB write limit.");
   if (path.basename(relative) === ".env" || relative.includes("/.env") || relative.endsWith(".pem") || relative.endsWith(".key")) throw new Error("Writing secret/key files is blocked.");
   const target = safePath(workspace, relative);
+  await rejectSymlinkPath(workspace, target);
   await fs.mkdir(path.dirname(target), { recursive: true });
+  await rejectSymlinkPath(workspace, target);
   await fs.writeFile(target, content, { encoding: "utf8", mode: 0o600 });
   return "Wrote " + relative + " (" + Buffer.byteLength(content) + " bytes)";
 }
 export async function deleteFile(workspace: string, relative: string): Promise<string> {
   const target = safePath(workspace, relative);
+  await rejectSymlinkPath(workspace, target);
   const stat = await fs.lstat(target);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("Only regular files can be deleted.");
   await fs.unlink(target);
