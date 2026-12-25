@@ -39,6 +39,7 @@ export async function runAgent(request: Request): Promise<string> {
   for (let step = 0; step < config.MAX_AGENT_STEPS; step++) {
     const response = await openai.responses.create({
       model: config.OPENAI_MODEL,
+      reasoning: { effort: "high" },
       instructions,
       input,
       tools: agentTools,
