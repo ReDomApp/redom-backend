@@ -11,7 +11,8 @@ const secretName = (value: string): boolean => {
   return name === ".env" || name.startsWith(".env.") || name.endsWith(".pem") ||
     name.endsWith(".key") || name.endsWith(".p12") || name.endsWith(".pfx") ||
     name.includes("credential") || name.includes("service-account") ||
-    name.includes("private-key") || name.includes("secrets.");
+    name.includes("private-key") || name.includes("secrets.") ||
+    [".npmrc", ".pypirc", ".netrc", ".git-credentials", "id_rsa", "id_ed25519", "id_ecdsa", "credentials.json"].includes(name);
 };
 
 function git(args: string[], cwd?: string): Promise<string> {
