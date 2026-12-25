@@ -21,8 +21,8 @@ export async function runAgent(request: Request): Promise<string> {
   let context: { repository: string; branch: string; workspace?: string } = { repository: request.repository, branch };
   let input: any[] = [{
     role: "user",
-    content: "Authorized repository: " + request.repository + "\\nTask from operator: " + request.prompt +
-      "\\nWork independently through the engineering workflow. Begin by opening the repository on branch " + branch +
+    content: "Authorized repository: " + request.repository + "\nTask from operator: " + request.prompt +
+      "\nWork independently through the engineering workflow. Begin by opening the repository on branch " + branch +
       ", then understand the project before changing files. Do not stop at advice or snippets."
   }];
   for (let step = 0; step < config.MAX_AGENT_STEPS; step++) {
