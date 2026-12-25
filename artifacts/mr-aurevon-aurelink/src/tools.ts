@@ -32,7 +32,13 @@ export const agentTools = [
 
 function run(command: string, args: string[], cwd: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, env: { ...process.env, CI: "1" }, stdio: ["ignore", "pipe", "pipe"] });
+    // Never expose Discord, OpenAI or GitHub credentials to repository lifecycle/build scripts.
+    const safeEnv: NodeJS.ProcessEnv = {};
+    for (const key of ["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "LANG", "LC_ALL", "SYSTEMROOT", "WINDIR", "COREPACK_HOME", "PNPM_HOME", "npm_config_cache"]) {
+      if (process.env[key]) safeEnv[key] = process.env[key];
+    }
+    safeEnv.CI = "1";
+    const child = spawn(command, args, { cwd, env: safeEnv, stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     child.stdout.on("data", d => output += d.toString());
     child.stderr.on("data", d => output += d.toString());
