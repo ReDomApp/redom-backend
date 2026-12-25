@@ -6,7 +6,7 @@ const schema = z.object({
   DISCORD_CLIENT_ID: z.string().min(1),
   DISCORD_GUILD_ID: z.string().optional().default(""),
   OPENAI_API_KEY: z.string().min(1),
-  OPENAI_MODEL: z.string().default("gpt-6"),
+  OPENAI_MODEL: z.string().default("gpt-6.3-astra"),
   GITHUB_TOKEN: z.string().min(1),
   GITHUB_DEFAULT_REPOSITORY: z.string().default("ReDomApp/redom-backend"),
   GITHUB_ALLOWED_REPOSITORIES: z.string().default("ReDomApp/redom-backend"),
