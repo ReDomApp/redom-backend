@@ -227,7 +227,6 @@ export async function commitAndPush(workspace: string, branch: string, message: 
     /re_[A-Za-z0-9]{20,}/,
     /AKIA[0-9A-Z]{16}/,
     /xox[baprs]-[A-Za-z0-9-]{20,}/,
-    /[A-Za-z0-9_-]{24}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{25,}/,
     /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
     /[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{25,}/
   ];
