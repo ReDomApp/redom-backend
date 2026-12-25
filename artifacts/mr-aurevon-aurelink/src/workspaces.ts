@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { config } from "./config.js";
 
 const root = path.resolve(config.AA_WORKSPACE_ROOT);
-const repoPattern = /^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/;
+const repoPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const ignoredNames = new Set([".git", "node_modules", "dist", "build", ".next", ".expo", "coverage", ".turbo"]);
 const secretName = (value: string): boolean => {
   const name = path.basename(value).toLowerCase();
@@ -56,7 +56,7 @@ export async function ensureWorkspace(repository: string, branch: string): Promi
 }
 
 export function safePath(workspace: string, relative: string): string {
-  if (!relative || path.isAbsolute(relative) || relative.includes("\\\\") || relative.includes("\0")) {
+  if (!relative || path.isAbsolute(relative) || relative.includes("\\") || relative.includes("\0")) {
     throw new Error("A safe relative file path is required.");
   }
   const target = path.resolve(workspace, relative);
@@ -129,7 +129,7 @@ export async function inspectProject(workspace: string): Promise<string> {
   } catch { /* root package is optional */ }
   const markers = ["pnpm-workspace.yaml", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "bun.lockb", "pyproject.toml", "requirements.txt", "Cargo.toml", "go.mod", "README.md", "AGENTS.md"]
     .filter(name => rootEntries.some(entry => entry.name === name));
-  return ["ROOT FILES:", ...top, "PROJECT CONFIG:", packageInfo, "DETECTED MARKERS:", markers.join(", ") || "none"].join("\\n");
+  return ["ROOT FILES:", ...top, "PROJECT CONFIG:", packageInfo, "DETECTED MARKERS:", markers.join(", ") || "none"].join("\n");
 }
 
 export async function searchCode(workspace: string, query: string): Promise<string> {
@@ -150,10 +150,10 @@ export async function searchCode(workspace: string, query: string): Promise<stri
       visited++;
       try {
         const stat = await fs.stat(full);
-        if (stat.size > 150000 || /\\.(png|jpe?g|gif|webp|pdf|zip|gz|mp4|mov|woff2?|ttf|ico)$/i.test(entry.name)) continue;
+        if (stat.size > 150000 || /\.(png|jpe?g|gif|webp|pdf|zip|gz|mp4|mov|woff2?|ttf|ico)$/i.test(entry.name)) continue;
         const data = await fs.readFile(full, "utf8");
-        if (data.includes("\\0")) continue;
-        const lines = data.split(/\\r?\\n/);
+        if (data.includes("\0")) continue;
+        const lines = data.split(/\r?\n/);
         for (let i = 0; i < lines.length && matches.length < 80; i++) {
           if (lines[i].toLowerCase().includes(needle)) {
             matches.push(path.relative(workspace, full) + ":" + (i + 1) + ": " + lines[i].trim().slice(0, 240));
@@ -163,7 +163,7 @@ export async function searchCode(workspace: string, query: string): Promise<stri
     }
   }
   await walk(workspace);
-  return matches.length ? matches.join("\\n") : "No matches found in " + visited + " inspected files.";
+  return matches.length ? matches.join("\n") : "No matches found in " + visited + " inspected files.";
 }
 
 export async function gitStatus(workspace: string): Promise<string> {
@@ -173,7 +173,7 @@ export async function gitStatus(workspace: string): Promise<string> {
 export async function gitDiff(workspace: string): Promise<string> {
   const diff = await git(["diff", "--stat"], workspace);
   const staged = await git(["diff", "--cached", "--stat"], workspace);
-  return [diff, staged ? "STAGED:\\n" + staged : ""].filter(Boolean).join("\\n") || "No changes.";
+  return [diff, staged ? "STAGED:\n" + staged : ""].filter(Boolean).join("\n") || "No changes.";
 }
 
 export async function commitAndPush(workspace: string, branch: string, message: string): Promise<string> {
@@ -181,7 +181,7 @@ export async function commitAndPush(workspace: string, branch: string, message: 
   if (!message.trim() || message.length > 160) throw new Error("Commit message must be 1–160 characters.");
   const changed = await git(["status", "--porcelain"], workspace);
   if (!changed) return "No changes to commit.";
-  const unsafe = changed.split("\\n").map(line => line.slice(3).replace(/^.* -> /, "")).filter(secretName);
+  const unsafe = changed.split("\n").map(line => line.slice(3).replace(/^.* -> /, "")).filter(secretName);
   if (unsafe.length) throw new Error("Refusing to commit possible secrets: " + unsafe.join(", "));
   await git(["add", "-A"], workspace);
   await git(["-c", "user.name=Mr. Aurevon Aurelink", "-c", "user.email=aa-bot@users.noreply.github.com", "commit", "-m", message], workspace);
