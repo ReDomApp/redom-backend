@@ -1,0 +1,27 @@
+name: AA package checks
+
+on:
+  pull_request:
+    paths:
+      - "artifacts/mr-aurevon-aurelink/**"
+      - ".github/workflows/mr-aurevon-aurelink.yml"
+  push:
+    branches: [main]
+    paths:
+      - "artifacts/mr-aurevon-aurelink/**"
+      - ".github/workflows/mr-aurevon-aurelink.yml"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: artifacts/mr-aurevon-aurelink
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
