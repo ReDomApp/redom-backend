@@ -56,8 +56,12 @@ export async function ensureWorkspace(repository: string, branch: string): Promi
 }
 
 export function safePath(workspace: string, relative: string): string {
-  if (!relative || path.isAbsolute(relative) || relative.includes("\\") || relative.includes("\0")) {
+  if (!relative || path.isAbsolute(relative) || relative.includes("\\\\") || relative.includes("\\0")) {
     throw new Error("A safe relative file path is required.");
+  }
+  const segments = relative.split("/").filter(Boolean);
+  if (segments.some(segment => ignoredNames.has(segment) || secretName(segment))) {
+    throw new Error("Protected repository paths cannot be accessed by AA file tools.");
   }
   const target = path.resolve(workspace, relative);
   if (!target.startsWith(workspace + path.sep)) throw new Error("Path traversal blocked.");
@@ -121,15 +125,39 @@ export async function inspectProject(workspace: string): Promise<string> {
   const rootEntries = await fs.readdir(workspace, { withFileTypes: true });
   const top = rootEntries.filter(e => !ignoredNames.has(e.name) && !secretName(e.name))
     .map(e => (e.isDirectory() ? "dir " : "file ") + e.name).slice(0, 180);
-  const packagePath = path.join(workspace, "package.json");
-  let packageInfo = "No root package.json found.";
-  try {
-    const pkg = JSON.parse(await fs.readFile(packagePath, "utf8")) as { name?: string; packageManager?: string; scripts?: Record<string, string>; workspaces?: unknown };
-    packageInfo = JSON.stringify({ name: pkg.name, packageManager: pkg.packageManager, scripts: pkg.scripts ?? {}, workspaces: pkg.workspaces ?? null });
-  } catch { /* root package is optional */ }
+  const manifests: string[] = [];
+  const guidance: string[] = [];
+  let visited = 0;
+  async function mapPackages(directory: string, depth: number): Promise<void> {
+    if (depth > 4 || visited >= 1600 || manifests.length >= 60) return;
+    const entries = await fs.readdir(directory, { withFileTypes: true });
+    for (const entry of entries) {
+      if (visited >= 1600 || manifests.length >= 60) break;
+      if (ignoredNames.has(entry.name) || secretName(entry.name) || entry.isSymbolicLink()) continue;
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) { await mapPackages(full, depth + 1); continue; }
+      visited++;
+      const relative = path.relative(workspace, full);
+      if (entry.name === "package.json") {
+        try {
+          const pkg = JSON.parse(await fs.readFile(full, "utf8")) as { name?: string; packageManager?: string; scripts?: Record<string, string>; workspaces?: unknown };
+          manifests.push(relative + " :: " + JSON.stringify({ name: pkg.name, packageManager: pkg.packageManager, scripts: pkg.scripts ?? {}, workspaces: pkg.workspaces ?? null }));
+        } catch { manifests.push(relative + " :: invalid JSON"); }
+      }
+      if ((entry.name === "AGENTS.md" || (depth === 0 && entry.name === "README.md")) && guidance.length < 8) {
+        try { guidance.push("### " + relative + "\\n" + (await fs.readFile(full, "utf8")).slice(0, 5000)); } catch { /* unreadable guide */ }
+      }
+    }
+  }
+  await mapPackages(workspace, 0);
   const markers = ["pnpm-workspace.yaml", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "bun.lockb", "pyproject.toml", "requirements.txt", "Cargo.toml", "go.mod", "README.md", "AGENTS.md"]
     .filter(name => rootEntries.some(entry => entry.name === name));
-  return ["ROOT FILES:", ...top, "PROJECT CONFIG:", packageInfo, "DETECTED MARKERS:", markers.join(", ") || "none"].join("\n");
+  return [
+    "ROOT FILES:", ...top,
+    "PACKAGE MANIFESTS AND SCRIPTS (bounded recursive scan):", ...manifests,
+    "DETECTED ROOT MARKERS:", markers.join(", ") || "none",
+    "ENGINEERING GUIDANCE:", ...guidance
+  ].join("\\n");
 }
 
 export async function searchCode(workspace: string, query: string): Promise<string> {
