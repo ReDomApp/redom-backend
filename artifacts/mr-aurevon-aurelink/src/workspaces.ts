@@ -8,7 +8,7 @@ const repoPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const ignoredNames = new Set([".git", "node_modules", "dist", "build", ".next", ".expo", "coverage", ".turbo"]);
 const secretName = (value: string): boolean => {
   const name = path.basename(value).toLowerCase();
-  return name === ".env" || name.startsWith(".env.") || name.endsWith(".pem") ||
+  return name === ".env" || (name.startsWith(".env.") && name !== ".env.example") || name.endsWith(".pem") ||
     name.endsWith(".key") || name.endsWith(".p12") || name.endsWith(".pfx") ||
     name.includes("credential") || name.includes("service-account") ||
     name.includes("private-key") || name.includes("secrets.") ||
@@ -18,9 +18,13 @@ const secretName = (value: string): boolean => {
 function git(args: string[], cwd?: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const auth = Buffer.from("x-access-token:" + config.GITHUB_TOKEN).toString("base64");
+    const safeEnv: NodeJS.ProcessEnv = {};
+    for (const key of ["PATH", "HOME", "TMPDIR", "TEMP", "TMP", "LANG", "LC_ALL", "SYSTEMROOT", "WINDIR"]) {
+      if (process.env[key]) safeEnv[key] = process.env[key];
+    }
     const child = spawn("git", args, {
       cwd,
-      env: { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraheader", GIT_CONFIG_VALUE_0: "AUTHORIZATION: basic " + auth, GIT_TERMINAL_PROMPT: "0" },
+      env: { ...safeEnv, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraheader", GIT_CONFIG_VALUE_0: "AUTHORIZATION: basic " + auth, GIT_TERMINAL_PROMPT: "0" },
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "", stderr = "";
@@ -200,9 +204,11 @@ export async function gitStatus(workspace: string): Promise<string> {
 }
 
 export async function gitDiff(workspace: string): Promise<string> {
-  const diff = await git(["diff", "--stat"], workspace);
-  const staged = await git(["diff", "--cached", "--stat"], workspace);
-  return [diff, staged ? "STAGED:\n" + staged : ""].filter(Boolean).join("\n") || "No changes.";
+  const unstaged = await git(["diff", "--no-ext-diff", "--unified=3"], workspace);
+  const staged = await git(["diff", "--cached", "--no-ext-diff", "--unified=3"], workspace);
+  const combined = [staged ? "STAGED PATCH:\\n" + staged : "", unstaged ? "UNSTAGED PATCH:\\n" + unstaged : ""]
+    .filter(Boolean).join("\\n");
+  return combined ? combined.slice(-24000) : "No changes.";
 }
 
 export async function commitAndPush(workspace: string, branch: string, message: string): Promise<string> {
@@ -213,6 +219,19 @@ export async function commitAndPush(workspace: string, branch: string, message: 
   const unsafe = changed.split("\n").map(line => line.slice(3).replace(/^.* -> /, "")).filter(secretName);
   if (unsafe.length) throw new Error("Refusing to commit possible secrets: " + unsafe.join(", "));
   await git(["add", "-A"], workspace);
+  const stagedDiff = await git(["diff", "--cached", "--no-ext-diff", "--unified=0"], workspace);
+  const secretPatterns = [
+    /gh[pousr]_[A-Za-z0-9]{20,}/,
+    /github_pat_[A-Za-z0-9_]{20,}/,
+    /sk-(?:proj-)?[A-Za-z0-9_-]{24,}/,
+    /re_[A-Za-z0-9]{20,}/,
+    /AKIA[0-9A-Z]{16}/,
+    /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
+    /[A-Za-z0-9_-]{24}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{25,}/
+  ];
+  if (secretPatterns.some(pattern => pattern.test(stagedDiff))) {
+    throw new Error("Commit blocked: staged changes contain a pattern resembling a credential or private key.");
+  }
   await git(["-c", "user.name=Mr. Aurevon Aurelink", "-c", "user.email=aa-bot@users.noreply.github.com", "commit", "-m", message], workspace);
   await git(["push", "-u", "origin", branch], workspace);
   return await git(["rev-parse", "--short", "HEAD"], workspace);
