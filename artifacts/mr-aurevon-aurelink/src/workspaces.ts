@@ -206,8 +206,8 @@ export async function gitStatus(workspace: string): Promise<string> {
 export async function gitDiff(workspace: string): Promise<string> {
   const unstaged = await git(["diff", "--no-ext-diff", "--unified=3"], workspace);
   const staged = await git(["diff", "--cached", "--no-ext-diff", "--unified=3"], workspace);
-  const combined = [staged ? "STAGED PATCH:\\n" + staged : "", unstaged ? "UNSTAGED PATCH:\\n" + unstaged : ""]
-    .filter(Boolean).join("\\n");
+  const combined = [staged ? "STAGED PATCH:\n" + staged : "", unstaged ? "UNSTAGED PATCH:\n" + unstaged : ""]
+    .filter(Boolean).join("\n");
   return combined ? combined.slice(-24000) : "No changes.";
 }
 
@@ -226,8 +226,10 @@ export async function commitAndPush(workspace: string, branch: string, message: 
     /sk-(?:proj-)?[A-Za-z0-9_-]{24,}/,
     /re_[A-Za-z0-9]{20,}/,
     /AKIA[0-9A-Z]{16}/,
+    /xox[baprs]-[A-Za-z0-9-]{20,}/,
+    /[A-Za-z0-9_-]{24}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{25,}/,
     /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
-    /[A-Za-z0-9_-]{24}\\.[A-Za-z0-9_-]{6}\\.[A-Za-z0-9_-]{25,}/
+    /[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{25,}/
   ];
   if (secretPatterns.some(pattern => pattern.test(stagedDiff))) {
     throw new Error("Commit blocked: staged changes contain a pattern resembling a credential or private key.");
