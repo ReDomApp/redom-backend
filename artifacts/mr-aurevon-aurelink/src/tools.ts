@@ -55,10 +55,10 @@ export async function executeTool(name: string, args: Args, context: Context): P
       case "run_check": {
         if (!context.workspace) throw new Error("Open a project first.");
         const checks: Record<string, [string, string[]]> = {
-          install: ["pnpm", ["install", "--frozen-lockfile", "--ignore-scripts"]],
-          typecheck: ["pnpm", ["run", "typecheck"]],
-          test: ["pnpm", ["run", "--if-present", "test"]],
-          build: ["pnpm", ["run", "build"]]
+          install: ["corepack", ["pnpm", "install", "--no-frozen-lockfile", "--ignore-scripts"]],
+          typecheck: ["corepack", ["pnpm", "run", "typecheck"]],
+          test: ["corepack", ["pnpm", "run", "--if-present", "test"]],
+          build: ["corepack", ["pnpm", "run", "build"]]
         };
         const selected = checks[String(args.check)];
         if (!selected) throw new Error("Unsupported check.");
