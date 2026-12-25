@@ -13,6 +13,8 @@ const schema = z.object({
   AA_WORKSPACE_ROOT: z.string().default("/var/data/aa-workspaces"),
   AA_ALLOWED_USER_IDS: z.string().default(""),
   AA_ALLOWED_GUILD_ID: z.string().default(""),
+  AA_MAIN_ADMIN_USER_IDS: z.string().default(""),
+  AA_ADMIN_CHANNEL_ID: z.string().default(""),
   PORT: z.coerce.number().int().positive().default(10000),
   LOG_LEVEL: z.string().default("info"),
   MAX_AGENT_STEPS: z.coerce.number().int().min(1).max(60).default(36),
