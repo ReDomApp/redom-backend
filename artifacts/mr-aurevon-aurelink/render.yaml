@@ -22,7 +22,7 @@ services:
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
-        value: "gpt-6"
+        value: "gpt-6.3-astra"
       - key: GITHUB_TOKEN
         sync: false
       - key: GITHUB_DEFAULT_REPOSITORY
