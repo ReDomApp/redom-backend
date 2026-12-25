@@ -36,7 +36,7 @@ async function postAdminConsultation(details: {
   }
   const mentions = [...config.mainAdminUserIds].map(id => "<@" + id + ">").join(" ");
   const optionText = details.options.length
-    ? details.options.map((option, index) => (index + 1) + ". " + option).join("\\n")
+    ? details.options.map((option, index) => (index + 1) + ". " + option).join("\n")
     : "AA has not proposed alternatives yet.";
   const body = [
     "**AA ENGINEERING CONSULTATION — " + details.topic + "**",
@@ -119,7 +119,7 @@ client.on(Events.MessageCreate, async (message: Message) => {
     await message.reply("You are not authorized to operate AA.");
     return;
   }
-  const task = message.content.replace(/<@!?\\d+>/g, "").trim();
+  const task = message.content.replace(/<@!?\d+>/g, "").trim();
   if (!task) { await message.reply("Tell me what to build or fix."); return; }
   await message.reply("AA accepted the task and is inspecting the project.");
   await executeTask(task, message.author.id, async text => message.reply(text));
