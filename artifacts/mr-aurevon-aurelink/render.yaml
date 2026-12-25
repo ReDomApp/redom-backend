@@ -33,6 +33,10 @@ services:
         sync: false
       - key: AA_ALLOWED_GUILD_ID
         sync: false
+      - key: AA_MAIN_ADMIN_USER_IDS
+        sync: false
+      - key: AA_ADMIN_CHANNEL_ID
+        sync: false
       - key: AA_WORKSPACE_ROOT
         value: "/var/data/aa-workspaces"
       - key: MAX_AGENT_STEPS
