@@ -30,5 +30,6 @@ const env = parsed.data;
 export const config = {
   ...env,
   allowedRepositories: new Set(env.GITHUB_ALLOWED_REPOSITORIES.split(",").map(x => x.trim()).filter(Boolean)),
-  allowedUserIds: new Set(env.AA_ALLOWED_USER_IDS.split(",").map(x => x.trim()).filter(Boolean))
+  allowedUserIds: new Set(env.AA_ALLOWED_USER_IDS.split(",").map(x => x.trim()).filter(Boolean)),
+  mainAdminUserIds: new Set(env.AA_MAIN_ADMIN_USER_IDS.split(",").map(x => x.trim()).filter(Boolean))
 };
