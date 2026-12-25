@@ -113,7 +113,7 @@ export async function executeTool(name: string, args: Args, context: Context): P
         const relative = String(args.path || "").trim();
         const historyArgs = ["log", "-12", "--date=short", "--pretty=format:%h %ad %an %s"];
         if (relative && relative !== ".") historyArgs.push("--", relative);
-        return { output: await git(historyArgs, context.workspace), context };
+        return { output: await run("git", historyArgs, context.workspace), context };
       }
       case "commit_and_push":
         if (!context.workspace) throw new Error("Open a project first.");
