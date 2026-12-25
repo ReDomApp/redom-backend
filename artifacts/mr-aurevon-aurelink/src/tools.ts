@@ -6,7 +6,12 @@ import {
 } from "./workspaces.js";
 
 type Args = Record<string, unknown>;
-type Context = { repository: string; branch: string; workspace?: string };
+type Context = {
+  repository: string;
+  branch: string;
+  workspace?: string;
+  consultAdmins?: (details: { topic: string; question: string; context: string; options: string[]; risk: string }) => Promise<string>;
+};
 
 export const agentTools = [
   { type: "function" as const, name: "open_project", description: "Clone or open an allowlisted repository on a dedicated aa/* task branch. Call before all other project tools.", strict: true, parameters: { type: "object", properties: { repository: { type: "string" }, branch: { type: "string" } }, required: ["repository", "branch"], additionalProperties: false } },
