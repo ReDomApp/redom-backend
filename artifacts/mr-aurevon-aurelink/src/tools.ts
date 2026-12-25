@@ -113,14 +113,7 @@ export async function executeTool(name: string, args: Args, context: Context): P
         const relative = String(args.path || "").trim();
         const historyArgs = ["log", "-12", "--date=short", "--pretty=format:%h %ad %an %s"];
         if (relative && relative !== ".") historyArgs.push("--", relative);
-        return { output: await new Promise<string>((resolve, reject) => {
-          const child = spawn("git", historyArgs, { cwd: context.workspace, stdio: ["ignore", "pipe", "pipe"] });
-          let output = "";
-          child.stdout.on("data", chunk => output += chunk.toString());
-          child.stderr.on("data", chunk => output += chunk.toString());
-          child.on("error", reject);
-          child.on("close", code => code === 0 ? resolve(output || "No history found.") : reject(new Error(output.slice(-3000))));
-        }), context };
+        return { output: await git(historyArgs, context.workspace), context };
       }
       case "commit_and_push":
         if (!context.workspace) throw new Error("Open a project first.");
