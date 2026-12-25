@@ -1,0 +1,47 @@
+services:
+  - type: worker
+    name: mr-aurevon-aurelink
+    runtime: node
+    rootDir: artifacts/mr-aurevon-aurelink
+    buildCommand: npm install && npm run typecheck && npm run build
+    startCommand: npm start
+    autoDeploy: false
+    disk:
+      name: aa-workspaces
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        value: "1585812091384766556"
+      - key: DISCORD_GUILD_ID
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: "gpt-6.3-astra"
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_DEFAULT_REPOSITORY
+        value: "ReDomApp/redom-backend"
+      - key: GITHUB_ALLOWED_REPOSITORIES
+        value: "ReDomApp/redom-backend"
+      - key: AA_ALLOWED_USER_IDS
+        sync: false
+      - key: AA_ALLOWED_GUILD_ID
+        sync: false
+      - key: AA_MAIN_ADMIN_USER_IDS
+        sync: false
+      - key: AA_ADMIN_CHANNEL_ID
+        sync: false
+      - key: AA_WORKSPACE_ROOT
+        value: "/var/data/aa-workspaces"
+      - key: MAX_AGENT_STEPS
+        value: "36"
+      - key: MAX_COMMAND_SECONDS
+        value: "180000"
+      - key: PORT
+        value: "10000"
