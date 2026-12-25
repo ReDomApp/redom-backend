@@ -47,7 +47,7 @@ async function postAdminConsultation(details: {
     optionText,
     mentions,
     "Please reply in this channel and mention AA to continue the discussion. A consultation is not an approval."
-  ].join("\\n");
+  ].join("\n");
   const sendable = channel as unknown as {
     send: (payload: { content: string; allowedMentions: { users: string[] } }) => Promise<{
       url?: string;
