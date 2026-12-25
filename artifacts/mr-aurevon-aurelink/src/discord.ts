@@ -87,12 +87,16 @@ async function executeTask(
 
 client.once(Events.ClientReady, async ready => {
   log.info("discord_ready", { bot: ready.user.tag });
-  const rest = new REST({ version: "10" }).setToken(config.DISCORD_BOT_TOKEN);
-  const route = config.DISCORD_GUILD_ID
-    ? Routes.applicationGuildCommands(config.DISCORD_CLIENT_ID, config.DISCORD_GUILD_ID)
-    : Routes.applicationCommands(config.DISCORD_CLIENT_ID);
-  await rest.put(route, { body: commands });
-  log.info("slash_commands_registered", { scope: config.DISCORD_GUILD_ID ? "guild" : "global" });
+  try {
+    const rest = new REST({ version: "10" }).setToken(config.DISCORD_BOT_TOKEN);
+    const route = config.DISCORD_GUILD_ID
+      ? Routes.applicationGuildCommands(config.DISCORD_CLIENT_ID, config.DISCORD_GUILD_ID)
+      : Routes.applicationCommands(config.DISCORD_CLIENT_ID);
+    await rest.put(route, { body: commands });
+    log.info("slash_commands_registered", { scope: config.DISCORD_GUILD_ID ? "guild" : "global" });
+  } catch (error) {
+    log.error("slash_command_registration_failed", { error: error instanceof Error ? error.message : String(error) });
+  }
 });
 
 client.on(Events.InteractionCreate, async interaction => {
