@@ -18,10 +18,42 @@ const commands = [
 ].map(command => command.toJSON());
 
 function authorized(userId: string, guildId: string | null): boolean {
-  // Fail closed: an empty allowlist must never expose a write-capable developer bot.
-  return config.allowedUserIds.has(userId)
-    && Boolean(config.AA_ALLOWED_GUILD_ID)
-    && guildId === config.AA_ALLOWED_GUILD_ID;
+  // Operators and main admins are both restricted to the explicitly approved server.
+  return Boolean(config.AA_ALLOWED_GUILD_ID)
+    && guildId === config.AA_ALLOWED_GUILD_ID
+    && (config.allowedUserIds.has(userId) || config.mainAdminUserIds.has(userId));
+}
+
+async function postAdminConsultation(details: {
+  topic: string; question: string; context: string; options: string[]; risk: string;
+}): Promise<string> {
+  if (!config.AA_ADMIN_CHANNEL_ID || config.mainAdminUserIds.size === 0) {
+    throw new Error("Main-admin discussion requires AA_ADMIN_CHANNEL_ID and AA_MAIN_ADMIN_USER_IDS.");
+  }
+  const channel = await client.channels.fetch(config.AA_ADMIN_CHANNEL_ID);
+  if (!channel || !channel.isTextBased() || !("send" in channel)) {
+    throw new Error("Configured AA admin channel is unavailable or cannot receive messages.");
+  }
+  const mentions = [...config.mainAdminUserIds].map(id => "<@" + id + ">").join(" ");
+  const optionText = details.options.length
+    ? details.options.map((option, index) => (index + 1) + ". " + option).join("\\n")
+    : "AA has not proposed alternatives yet.";
+  const body = [
+    "**AA ENGINEERING CONSULTATION — " + details.topic + "**",
+    "**Risk:** " + details.risk.toUpperCase(),
+    "**Question for main administrators:** " + details.question,
+    "**Technical context:** " + details.context,
+    "**Options under consideration:**",
+    optionText,
+    mentions,
+    "Please reply in this channel and mention AA to continue the discussion. A consultation is not an approval."
+  ].join("\\n");
+  const sendable = channel as unknown as { send: (payload: { content: string; allowedMentions: { users: string[] } }) => Promise<{ url?: string }> };
+  const sent = await sendable.send({
+    content: body.slice(0, 1850),
+    allowedMentions: { users: [...config.mainAdminUserIds] }
+  });
+  return "Posted an engineering consultation for the main administrators" + (sent.url ? ": " + sent.url : ".") + " Do not proceed with the unresolved high-impact decision until an admin responds.";
 }
 
 async function executeTask(
@@ -34,7 +66,8 @@ async function executeTask(
       prompt,
       repository: config.GITHUB_DEFAULT_REPOSITORY,
       userId,
-      onProgress: async status => { await reply("AA: " + status); }
+      onProgress: async status => { await reply("AA: " + status); },
+      consultAdmins: postAdminConsultation
     });
     await reply(result.slice(0, 1900));
   } catch (error) {
