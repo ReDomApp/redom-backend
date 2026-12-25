@@ -48,6 +48,18 @@ function run(command: string, args: string[], cwd: string): Promise<string> {
 export async function executeTool(name: string, args: Args, context: Context): Promise<{ output: string; context: Context }> {
   try {
     switch (name) {
+      case "consult_main_admins": {
+        if (!context.consultAdmins) throw new Error("Main-admin discussion is not configured. Set AA_ADMIN_CHANNEL_ID and AA_MAIN_ADMIN_USER_IDS.");
+        const options = Array.isArray(args.options) ? args.options.map(String).slice(0, 5) : [];
+        const result = await context.consultAdmins({
+          topic: String(args.topic).slice(0, 180),
+          question: String(args.question).slice(0, 1000),
+          context: String(args.context).slice(0, 3000),
+          options,
+          risk: String(args.risk)
+        });
+        return { output: result, context };
+      }
       case "open_project": {
         const repository = String(args.repository), branch = String(args.branch);
         const workspace = await ensureWorkspace(repository, branch);
