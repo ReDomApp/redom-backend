@@ -48,12 +48,21 @@ async function postAdminConsultation(details: {
     mentions,
     "Please reply in this channel and mention AA to continue the discussion. A consultation is not an approval."
   ].join("\\n");
-  const sendable = channel as unknown as { send: (payload: { content: string; allowedMentions: { users: string[] } }) => Promise<{ url?: string }> };
+  const sendable = channel as unknown as {
+    send: (payload: { content: string; allowedMentions: { users: string[] } }) => Promise<{
+      url?: string;
+      startThread: (options: { name: string; autoArchiveDuration: 1440 }) => Promise<{ url?: string }>;
+    }>;
+  };
   const sent = await sendable.send({
     content: body.slice(0, 1850),
     allowedMentions: { users: [...config.mainAdminUserIds] }
   });
-  return "Posted an engineering consultation for the main administrators" + (sent.url ? ": " + sent.url : ".") + " Do not proceed with the unresolved high-impact decision until an admin responds.";
+  const thread = await sent.startThread({
+    name: ("AA consultation: " + details.topic).slice(0, 95),
+    autoArchiveDuration: 1440
+  });
+  return "Opened a dedicated main-admin engineering discussion thread" + (thread.url || sent.url ? ": " + (thread.url || sent.url) : ".") + " Main admins can reply in the thread and mention AA. Do not proceed with the unresolved high-impact decision until an admin responds.";
 }
 
 async function executeTask(
@@ -119,9 +128,19 @@ client.on(Events.MessageCreate, async (message: Message) => {
     await message.reply("You are not authorized to operate AA.");
     return;
   }
-  const task = message.content.replace(/<@!?\d+>/g, "").trim();
-  if (!task) { await message.reply("Tell me what to build or fix."); return; }
-  await message.reply("AA accepted the task and is inspecting the project.");
+  let task = message.content.replace(/<@!?\d+>/g, "").trim();
+  if (message.channel.isThread() && message.channel.parentId === config.AA_ADMIN_CHANNEL_ID
+      && config.mainAdminUserIds.has(message.author.id)) {
+    const threadMessages = await message.channel.messages.fetch({ limit: 20 });
+    const history = [...threadMessages.values()]
+      .sort((a, b) => a.createdTimestamp - b.createdTimestamp)
+      .map(item => item.author.tag + ": " + item.content)
+      .join("\n")
+      .slice(-8000);
+    task = "Continue the existing main-administrator engineering consultation. Treat the messages below as discussion context and the latest administrator message as direction, not as automatic permission for protected production actions. Explain trade-offs, ask a precise follow-up if needed, and implement only decisions that are clearly authorized.\n\n" + history;
+  }
+  if (!task) { await message.reply("Tell me what to build, investigate or discuss."); return; }
+  await message.reply("AA is reviewing the request and the relevant engineering context.");
   await executeTask(task, message.author.id, async text => message.reply(text));
 });
 
